@@ -73,8 +73,9 @@ export async function buildSvg(opts: QrOptions): Promise<string> {
   const S = (logoSize * 0.68) / 24;
   const icon = `<rect x="${topLeft}" y="${topLeft}" width="${logoSize}" height="${logoSize}" fill="${opts.bg}"/><g transform="translate(${topLeft + inset} ${topLeft + inset}) scale(${S})">${svgIcon(opts.icon as Exclude<IconKind, "none">, opts.fg)}</g>`;
 
-  // Inject the icon right after the background <path> (which is the first element).
-  return recolored.replace(/(<path[^>]*\/>)/, `$1${icon}`);
+  // Inject the icon at the END of the SVG so the clearing rect + glyph paint ON TOP of
+  // the QR modules (the stroke path must not overdraw the logo).
+  return recolored.replace(/<\/svg>/, `${icon}</svg>`);
 }
 
 /**
