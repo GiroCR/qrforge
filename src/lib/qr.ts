@@ -68,14 +68,12 @@ export function buildSvg(opts: QrOptions): string {
   if (hasIcon) {
     const iconLeft = startMod * cell;
     const iconTop = startMod * cell;
-    // White backing so the glyph stays legible even on dark QRs.
-    iconSvg = `<rect x="${iconLeft}" y="${iconTop}" width="${logoPx}" height="${logoPx}" rx="${logoPx * 0.2}" fill="${opts.bg}"/>`;
-    // Glyph is a <path> drawn in a 0..24 coordinate space. Scale it so it fills ~64%
-    // of the logo box, then center it. IMPORTANT: apply translate FIRST and scale SECOND
-    // in the attribute order isn't what matters — the transform maps the 0..24 space to
-    // (iconLeft + inset)..(iconLeft + inset + 24*S), which centers the glyph.
-    const inset = logoPx * 0.18;
-    const S = (logoPx * 0.64) / 24;
+    // No backing plate: the icon is drawn directly over the quiet zone we cleared
+    // (the module loop skips this square, so the QR background color shows through —
+    // the same as PNG). A separate rounded <rect> backing shows as an ugly
+    // "cream circle" around the glyph on the page, so we omit it.
+    const inset = logoPx * 0.16;
+    const S = (logoPx * 0.68) / 24;
     iconSvg += `<g transform="translate(${iconLeft + inset} ${iconTop + inset}) scale(${S})">${svgIcon(opts.icon as Exclude<IconKind, "none">, opts.fg)}</g>`;
   }
 
