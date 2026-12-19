@@ -59,7 +59,7 @@ export function QrBuilder() {
                 <img
                   src={previewUrl}
                   alt={`Código QR para ${url}`}
-                  className="mx-auto aspect-square w-full select-none rounded-xl"
+                  className="mx-auto aspect-square w-full select-none [image-rendering:pixelated]"
                   draggable={false}
                 />
               </div>
