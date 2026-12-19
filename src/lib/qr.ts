@@ -29,11 +29,11 @@ function hexToRgb(hex: string): [number, number, number] {
 
 function svgIcon(name: Exclude<IconKind, "none">, color: string): string {
   const [r, g, b] = hexToRgb(color);
-  const tint = encodeURIComponent(
-    `rgb(${r},${g},${b})`
-  ).replace(/%2C/g, ",").replace(/%28/g, "(").replace(/%29/g, ")");
+  const tint = `rgb(${r},${g},${b})`;
   // Replace the placeholder black with the chosen tint so the glyph matches the QR color.
-  return ICONS[name].replace(/%23000/g, encodeURIComponent(`rgb(${r},${g},${b})`));
+  // NB: use a plain CSS color (not URL-encoded) — an encoded string yields an invalid SVG
+  // `fill` and the glyph silently stays black.
+  return ICONS[name].replace(/%23000/g, encodeURIComponent(tint).replace(/%2C/g, ",").replace(/%28/g, "(").replace(/%29/g, ")"));
 }
 
 /** Build a full SVG document (with optional centered logo + white quiet zone around it). */

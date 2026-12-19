@@ -8,26 +8,24 @@ export const metadata = {
 
 export default function Home() {
   return (
-    <main className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 pb-16 pt-14 sm:px-10">
-      {/* header */}
-      <header className="mb-12 flex items-end justify-between">
-        <div>
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-teal/70">
-            Generador de códigos QR
-          </p>
-          <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-            QR Forge
-          </h1>
-        </div>
-        <p className="hidden max-w-xs text-right text-[13px] leading-relaxed text-ink/45 md:block">
-          QRs que <span className="font-semibold text-ink/70">no expiran</span> y
-          siempre llevan al mismo destino.
+    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-8 sm:px-6 sm:py-12">
+      {/* header — Filadex style */}
+      <header className="mb-8 text-center sm:mb-12 sm:text-left">
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-teal">
+          Generador de códigos QR
+        </p>
+        <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
+          QR Forge<span className="text-teal">.</span>
+        </h1>
+        <p className="mx-auto mt-2 max-w-md text-ink/60 sm:mx-0">
+          Códigos QR que <strong className="text-ink">no expiran</strong> y siempre llevan al mismo
+          destino. PNG o SVG, a todo color, con icono de Instagram o Facebook.
         </p>
       </header>
 
       <QrBuilder />
 
-      <footer className="mt-14 border-t border-ink/8 pt-6 text-center text-xs text-ink/35">
+      <footer className="mt-12 border-t border-ink/10 pt-6 text-center text-xs text-ink/40">
         Open source · El QR codifica tu URL directamente, sin expiración.
       </footer>
     </main>
