@@ -47,12 +47,7 @@ Returns the QR image (`image/png` or `image/svg+xml`) with `Cache-Control: publi
 
 ## Deploy
 
-Deploys to **Azure App Service** (Linux, Node 22) via GitHub Actions on every push to `main`.
-
-1. Create an App Service (Linux, Node 22 LTS, plan B1+, startup command `npm start`).
-2. Add the publish profile as the GitHub secret `AZURE_PUBLISH_PROFILE`.
-3. Update `app-name` in `.github/workflows/deploy.yml` to match your App Service.
-4. Push to `main`.
+Any platform that runs Node.js works — Vercel, Netlify, Render, Railway, Fly.io, a VPS, or a container. The app is self-contained: build with `npm run build`, then serve with `npm start`. It uses only the filesystem/native deps (sharp, resvg) and no external services, so there is no setup beyond installing dependencies.
 
 ## License
 
@@ -105,12 +100,7 @@ Devuelve la imagen del QR (`image/png` o `image/svg+xml`) con `Cache-Control: pu
 
 ## Deployment
 
-Se despliega a **Azure App Service** (Linux, Node 22) vía GitHub Actions en cada push a `main`.
-
-1. Creá un App Service (Linux, Node 22 LTS, plan B1+, comando de inicio `npm start`).
-2. Agregá el publish profile como secreto de GitHub `AZURE_PUBLISH_PROFILE`.
-3. Actualizá `app-name` en `.github/workflows/deploy.yml` para que coincida con tu App Service.
-4. Hacé push a `main`.
+Cualquier plataforma que ejecute Node.js sirve: Vercel, Netlify, Render, Railway, Fly.io, un VPS o un contenedor. La app es autocontenida: compilá con `npm run build` y servila con `npm start`. Solo usa dependencias nativas (sharp, resvg) y ningún servicio externo, así que no hay configuración extra aparte de instalar dependencias.
 
 ## Licencia
 
