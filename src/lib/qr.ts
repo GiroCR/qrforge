@@ -38,46 +38,43 @@ function svgIcon(name: Exclude<IconKind, "none">, color: string): string {
   return m[0].replace(/%23000/g, tint);
 }
 
-/** Build a full SVG document (with optional centered logo + white quiet zone around it). */
-export function buildSvg(opts: QrOptions): string {
-  const qr = QRCode.create(opts.url, { errorCorrectionLevel: "H" });
-  const size = qr.modules.size;
-  const data = qr.modules.data;
-  const cell = 10; // px per module
-  const dim = size * cell;
-  const hasIcon = opts.icon !== "none";
+/**
+ * Build a full SVG document. Uses qrcode's native SVG renderer (single optimized
+ * <path stroke>, renders crisply in every browser), recolored, then stamps an
+ * optional centered brand logo. A plain call to QRCode.toString with a stroke path
+ * can't take an overlaid glyph, so we render the base with qrcode and inject the
+ * centered icon on top.
+ */
+export async function buildSvg(opts: QrOptions): Promise<string> {
+  const svgStr = await QRCode.toString(opts.url, {
+    type: "svg",
+    errorCorrectionLevel: "H",
+    margin: 1,
+    color: { dark: opts.fg, light: opts.bg },
+  });
 
-  // Logo box in modules — a centered square of ~22% of the QR, cleared to background.
-  const iconMod = Math.max(3, Math.round(size * 0.22));
-  const startMod = Math.floor((size - iconMod) / 2);
-  const endMod = startMod + iconMod;
-  const logoPx = iconMod * cell;
+  // Recolor the single data <path stroke> to fg (the background <path fill> already uses bg).
+  const recolored = svgStr.replace(/stroke="#[0-9a-fA-F]{3,6}"/, `stroke="${opts.fg}"`);
 
-  let body = "";
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      if (hasIcon && x >= startMod && x < endMod && y >= startMod && y < endMod) continue; // cleared
-      const on = data[y * size + x];
-      if (on) {
-        body += `<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}" fill="${opts.fg}"/>`;
-      }
-    }
-  }
+  if (opts.icon === "none") return recolored;
 
-  let iconSvg = "";
-  if (hasIcon) {
-    const iconLeft = startMod * cell;
-    const iconTop = startMod * cell;
-    // No backing plate: the icon is drawn directly over the quiet zone we cleared
-    // (the module loop skips this square, so the QR background color shows through —
-    // the same as PNG). A separate rounded <rect> backing shows as an ugly
-    // "cream circle" around the glyph on the page, so we omit it.
-    const inset = logoPx * 0.16;
-    const S = (logoPx * 0.68) / 24;
-    iconSvg += `<g transform="translate(${iconLeft + inset} ${iconTop + inset}) scale(${S})">${svgIcon(opts.icon as Exclude<IconKind, "none">, opts.fg)}</g>`;
-  }
+  // The native SVG viewBox is (size + 2*margin) x (size + 2*margin), e.g. 31x31 for a
+  // 29-module QR with margin 1. The QR data occupies 1..size (center 1+size/2).
+  const vbox = recolored.match(/viewBox="0 0 (\d+) (\d+)"/);
+  const dim = vbox ? Number(vbox[1]) : 29;
+  const center = dim / 2;
+  // Logo box ~22% of the QR dimension.
+  const logoSize = Math.round(dim * 0.22);
+  const topLeft = center - logoSize / 2;
+  // Clear the center square to the background color so the glyph reads (a white plate
+  // shows as an ugly cream circle; we instead fill the zone with the QR bg and draw the
+  // glyph directly — consistent with the PNG path).
+  const inset = logoSize * 0.16;
+  const S = (logoSize * 0.68) / 24;
+  const icon = `<rect x="${topLeft}" y="${topLeft}" width="${logoSize}" height="${logoSize}" fill="${opts.bg}"/><g transform="translate(${topLeft + inset} ${topLeft + inset}) scale(${S})">${svgIcon(opts.icon as Exclude<IconKind, "none">, opts.fg)}</g>`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" shape-rendering="crispEdges"><rect width="${dim}" height="${dim}" fill="${opts.bg}"/>${body}${iconSvg}</svg>`;
+  // Inject the icon right after the background <path> (which is the first element).
+  return recolored.replace(/(<path[^>]*\/>)/, `$1${icon}`);
 }
 
 /**

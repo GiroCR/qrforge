@@ -26,7 +26,7 @@ function parseUrl(v: unknown): string | { error: string; status: number } {
   }
 }
 
-function respond(opts: {
+async function respond(opts: {
   url: string;
   fg: string;
   bg: string;
@@ -38,10 +38,8 @@ function respond(opts: {
     "Cache-Control": "public, max-age=31536000, immutable", // QR embeds the URL — static forever
   };
   if (opts.format === "svg") {
-    const svg = buildSvg(opts);
-    return Promise.resolve(
-      new NextResponse(svg, { status: 200, headers: { ...headers, "Content-Type": "image/svg+xml; charset=utf-8" } })
-    );
+    const svg = await buildSvg(opts);
+    return new NextResponse(svg, { status: 200, headers: { ...headers, "Content-Type": "image/svg+xml; charset=utf-8" } });
   }
   return buildPng(opts).then((png) =>
     new NextResponse(new Uint8Array(png), { status: 200, headers: { ...headers, "Content-Type": "image/png" } })
