@@ -30,10 +30,12 @@ function hexToRgb(hex: string): [number, number, number] {
 function svgIcon(name: Exclude<IconKind, "none">, color: string): string {
   const [r, g, b] = hexToRgb(color);
   const tint = `rgb(${r},${g},${b})`;
-  // Replace the placeholder black with the chosen tint so the glyph matches the QR color.
-  // NB: use a plain CSS color (not URL-encoded) — an encoded string yields an invalid SVG
-  // `fill` and the glyph silently stays black.
-  return ICONS[name].replace(/%23000/g, encodeURIComponent(tint).replace(/%2C/g, ",").replace(/%28/g, "(").replace(/%29/g, ")"));
+  // Return only the inner <path> (NOT a nested <svg viewBox> — an SVG element with its
+  // own viewBox creates a fresh coordinate system that breaks the parent <g transform>,
+  // mis-positioning and mis-scaling the glyph). Fill with the chosen tint.
+  const m = ICONS[name].match(/<path[^>]*d="[^"]*"\/>/);
+  if (!m) return "";
+  return m[0].replace(/%23000/g, tint);
 }
 
 /** Build a full SVG document (with optional centered logo + white quiet zone around it). */
@@ -64,9 +66,17 @@ export function buildSvg(opts: QrOptions): string {
 
   let iconSvg = "";
   if (hasIcon) {
+    const iconLeft = startMod * cell;
+    const iconTop = startMod * cell;
     // White backing so the glyph stays legible even on dark QRs.
-    iconSvg = `<rect x="${startMod * cell}" y="${startMod * cell}" width="${logoPx}" height="${logoPx}" rx="${logoPx * 0.2}" fill="${opts.bg}"/>`;
-    iconSvg += `<g transform="translate(${startMod * cell + logoPx * 0.18} ${startMod * cell + logoPx * 0.18}) scale(${(logoPx * 0.64) / 24})">${svgIcon(opts.icon as Exclude<IconKind, "none">, opts.fg)}</g>`;
+    iconSvg = `<rect x="${iconLeft}" y="${iconTop}" width="${logoPx}" height="${logoPx}" rx="${logoPx * 0.2}" fill="${opts.bg}"/>`;
+    // Glyph is a <path> drawn in a 0..24 coordinate space. Scale it so it fills ~64%
+    // of the logo box, then center it. IMPORTANT: apply translate FIRST and scale SECOND
+    // in the attribute order isn't what matters — the transform maps the 0..24 space to
+    // (iconLeft + inset)..(iconLeft + inset + 24*S), which centers the glyph.
+    const inset = logoPx * 0.18;
+    const S = (logoPx * 0.64) / 24;
+    iconSvg += `<g transform="translate(${iconLeft + inset} ${iconTop + inset}) scale(${S})">${svgIcon(opts.icon as Exclude<IconKind, "none">, opts.fg)}</g>`;
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" shape-rendering="crispEdges"><rect width="${dim}" height="${dim}" fill="${opts.bg}"/>${body}${iconSvg}</svg>`;
