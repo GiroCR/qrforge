@@ -4,7 +4,7 @@ import sharp from 'sharp';
 async function stats(fg){
   const svg = buildSvg({ url: 'https://example.com/pagina', fg, bg: '#ffffff', icon: 'none', format: 'svg', size: 512 });
   const r = new Resvg(svg, { fitTo:{mode:'width',value:800} });
-  const { data, info } = await sharp(r.render().asPng()).raw().toBuffer({ resolveWithObject: true });
+  const { data } = await sharp(r.render().asPng()).raw().toBuffer({ resolveWithObject: true });
   let white=0, colored=0, other=0;
   for(let i=0;i<data.length;i+=4){const R=data[i],G=data[i+1],B=data[i+2];
     if(R>245&&G>245&&B>245) white++;

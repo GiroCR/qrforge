@@ -94,7 +94,7 @@ export async function buildPng(opts: QrOptions): Promise<Buffer> {
   });
   if (opts.icon === "none") return qrBuf;
 
-  const [r, g, b] = hexToRgb(opts.fg);
+  hexToRgb(opts.fg); // validates the color; plate is always white
   const logoPx = Math.round(px * 0.2); // 20% of output
   const pad = Math.round(logoPx * 0.08);
   const total = logoPx + pad * 2;

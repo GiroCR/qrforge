@@ -26,15 +26,14 @@ export function QrBuilder() {
   const [format, setFormat] = useState<Format>("png");
   const [icon, setIcon] = useState<IconKind>("none");
   const [size, setSize] = useState(1024);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [debouncedPreviewUrl, setDebouncedPreviewUrl] = useState<string | null>(null);
 
   const valid = isValidUrl(url);
 
-  useEffect(() => {
-    if (!valid) {
-      setPreviewUrl(null);
-      return;
-    }
+  // Derive the target URL during render (no setState in the effect); the effect only
+  // debounces the update so typing doesn't hammer the API.
+  const nextPreviewUrl = useMemo(() => {
+    if (!valid) return null;
     const params = new URLSearchParams({
       url: url.trim(),
       fg: fg.replace("#", ""),
@@ -43,21 +42,31 @@ export function QrBuilder() {
       icon,
       size: String(size),
     });
-    const t = setTimeout(() => setPreviewUrl(`/api/qr?${params.toString()}`), 250);
-    return () => clearTimeout(t);
+    return `/api/qr?${params.toString()}`;
   }, [valid, url, fg, format, icon, size]);
+
+  // The preview URL shown is debounced for valid inputs; invalid input shows the
+  // empty state immediately (derived at render time, no setState in the effect).
+  const effectivePreviewUrl = nextPreviewUrl ? debouncedPreviewUrl : null;
+
+  useEffect(() => {
+    if (!nextPreviewUrl) return;
+    const t = setTimeout(() => setDebouncedPreviewUrl(nextPreviewUrl), 250);
+    return () => clearTimeout(t);
+  }, [nextPreviewUrl]);
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
       {/* Preview — auto-fitting, front and center */}
       <section className="flex flex-1 flex-col">
         <div className="flex flex-1 flex-col items-center justify-center rounded-3xl border-2 border-ink bg-white p-4 sm:p-8">
-          {previewUrl ? (
+          {effectivePreviewUrl ? (
             <>
               {/* max-w-[min(...)] keeps the QR fitting the viewport on any screen */}
               <div className="w-full max-w-[min(72vw,60vh)] sm:max-w-[min(52vw,46vh)] lg:max-w-[420px]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- dynamic API URL preview; next/image adds an optimizer layer that breaks the raw QR bytes */}
                 <img
-                  src={previewUrl}
+                  src={effectivePreviewUrl}
                   alt={`Código QR para ${url}`}
                   className="mx-auto aspect-square w-full select-none [image-rendering:pixelated]"
                   draggable={false}
@@ -83,10 +92,10 @@ export function QrBuilder() {
         </div>
 
         {/* Actions */}
-        {previewUrl && (
+        {effectivePreviewUrl && (
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
             <a
-              href={previewUrl}
+              href={effectivePreviewUrl}
               download={`qr-${format}`}
               className="inline-flex items-center gap-2 rounded-full bg-teal px-6 py-3 text-sm font-bold text-white shadow-[0_2px_0_rgba(11,16,38,0.2)] transition-transform hover:scale-[1.03] active:translate-y-px"
             >
@@ -94,7 +103,7 @@ export function QrBuilder() {
               <span aria-hidden>↓</span>
             </a>
             <button
-              onClick={() => navigator.clipboard?.writeText(previewUrl)}
+              onClick={() => navigator.clipboard?.writeText(effectivePreviewUrl)}
               className="rounded-full border-2 border-ink/20 bg-white px-5 py-3 text-sm font-bold text-ink/70 transition-colors hover:border-ink/40 hover:text-ink"
             >
               Copiar enlace

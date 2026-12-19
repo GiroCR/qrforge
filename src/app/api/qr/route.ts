@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  let body: any;
+  let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
@@ -74,11 +74,11 @@ export async function POST(req: NextRequest) {
   }
   const search = new URLSearchParams();
   search.set("url", typeof body?.url === "string" ? body.url : "");
-  if (body?.fg) search.set("fg", body.fg);
-  if (body?.bg) search.set("bg", body.bg);
-  if (body?.icon) search.set("icon", body.icon);
-  if (body?.format) search.set("format", body.format);
-  if (body?.size) search.set("size", String(body.size));
+  if (typeof body?.fg === "string") search.set("fg", body.fg);
+  if (typeof body?.bg === "string") search.set("bg", body.bg);
+  if (typeof body?.icon === "string") search.set("icon", body.icon);
+  if (typeof body?.format === "string") search.set("format", body.format);
+  if (body?.size != null) search.set("size", String(body.size));
   const r = resolveInput(search);
   if (r.error) return NextResponse.json({ error: r.error }, { status: r.status });
   return respond(r.opts!);
